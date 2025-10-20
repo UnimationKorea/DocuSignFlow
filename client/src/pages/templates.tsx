@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { UploadTemplateDialog } from "@/components/upload-template-dialog";
-import { Code, Upload } from "lucide-react";
+import { EditTemplateDialog } from "@/components/edit-template-dialog";
+import { Code, Upload, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Template } from "@shared/schema";
@@ -81,34 +82,50 @@ export default function Templates() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {templates.map((template) => (
             <Card key={template.id} className="hover-elevate">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <Code className="h-8 w-8 text-primary" />
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      data-testid={`button-prev-${template.id}`}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      data-testid={`button-next-${template.id}`}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
                   <Badge
                     variant={template.status === "active" ? "default" : "secondary"}
+                    data-testid={`badge-status-${template.id}`}
                   >
                     {template.status}
                   </Badge>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <CardTitle className="text-lg mb-2">{template.name}</CardTitle>
-                <p className="text-sm text-muted-foreground mb-4">
+                <CardTitle className="text-lg">{template.name}</CardTitle>
+                <p className="text-sm text-muted-foreground">
                   Version {template.version}
                 </p>
+              </CardHeader>
+              <CardContent className="pt-0">
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    data-testid={`button-edit-${template.id}`}
-                    onClick={() => toast({
-                      title: "준비 중",
-                      description: "편집 기능은 곧 제공될 예정입니다.",
-                    })}
-                  >
-                    Edit
-                  </Button>
+                  <EditTemplateDialog template={template}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      data-testid={`button-edit-${template.id}`}
+                    >
+                      Edit
+                    </Button>
+                  </EditTemplateDialog>
                   <Button
                     variant="outline"
                     size="sm"
