@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { ActivityCard } from "@/components/activity-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import type { Activity } from "@shared/schema";
 
 export default function Activities() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [, setLocation] = useLocation();
 
   const { data: activities, isLoading } = useQuery<Activity[]>({
     queryKey: ["/api/activities"],
@@ -65,7 +67,7 @@ export default function Activities() {
               thumbnail={activity.thumbnail || "/placeholder.png"}
               difficulty={activity.difficulty as any}
               duration={activity.duration}
-              onClick={() => console.log("Activity clicked:", activity.id)}
+              onClick={() => setLocation(`/activities/${activity.id}`)}
             />
           ))}
         </div>

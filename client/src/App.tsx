@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import Dashboard from "@/pages/dashboard";
 import Activities from "@/pages/activities";
+import ActivityDetail from "@/pages/activity-detail";
 import Templates from "@/pages/templates";
 import Experiments from "@/pages/experiments";
 import Diagnostics from "@/pages/diagnostics";
@@ -20,6 +21,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/activities" component={Activities} />
+      <Route path="/activities/:id" component={ActivityDetail} />
       <Route path="/templates" component={Templates} />
       <Route path="/experiments" component={Experiments} />
       <Route path="/diagnostics" component={Diagnostics} />

@@ -1,11 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 
 export function cspMiddleware(req: Request, res: Response, next: NextFunction) {
-  // Differentiate CSP based on content type
+  // Differentiate CSP based on content type and environment
   // Templates (served from /templates/*) get relaxed policy for dynamic content
-  // Core application gets strict policy
+  // Core application gets strict policy in production, relaxed in development
   
   const isTemplate = req.path.startsWith('/templates/');
+  const isDevelopment = process.env.NODE_ENV === 'development';
   
   if (isTemplate) {
     // Relaxed CSP for sandboxed templates - they run in iframes with sandbox attribute
@@ -22,17 +23,25 @@ export function cspMiddleware(req: Request, res: Response, next: NextFunction) {
       ].join('; ')
     );
   } else {
-    // Strict CSP for core application
+    // CSP for core application - relaxed in dev for Vite HMR, strict in production
+    const scriptSrc = isDevelopment
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" // Dev: Vite needs inline scripts and eval
+      : "script-src 'self'"; // Production: Strict policy
+    
+    const connectSrc = isDevelopment
+      ? "connect-src 'self' https://www.googleapis.com https://*.replit.com https://*.replit.dev ws: wss:" // Dev: Allow WebSocket for HMR
+      : "connect-src 'self' https://www.googleapis.com https://*.replit.com https://*.replit.dev";
+    
     res.setHeader(
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        "script-src 'self'",
+        scriptSrc,
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // Inline styles for shadcn components
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: https: blob:",
         "media-src 'self' https: blob:",
-        "connect-src 'self' https://www.googleapis.com https://*.replit.com https://*.replit.dev",
+        connectSrc,
         "frame-src 'self'", // Allow templates to be loaded in iframes
         "frame-ancestors 'none'", // Core app should not be framed
       ].join('; ')

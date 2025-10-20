@@ -133,6 +133,28 @@ export class MemStorage implements IStorage {
     };
     this.activities.set(activity3.id, activity3);
 
+    const activity4: Activity = {
+      id: randomUUID(),
+      templateId: sampleTemplate.id,
+      title: "Grammar Fundamentals Quiz",
+      thumbnail: "/api/resources/activity-thumb-4.png",
+      difficulty: "easy",
+      duration: 10,
+      data: { questions: [], subject: "grammar" },
+    };
+    this.activities.set(activity4.id, activity4);
+
+    const activity5: Activity = {
+      id: randomUUID(),
+      templateId: flashcardTemplate.id,
+      title: "Vocabulary Builder - Level 1",
+      thumbnail: "/api/resources/activity-thumb-5.png",
+      difficulty: "easy",
+      duration: 12,
+      data: { cards: [], subject: "vocabulary" },
+    };
+    this.activities.set(activity5.id, activity5);
+
     // Create sample experiments
     const exp1: Experiment = {
       id: randomUUID(),
