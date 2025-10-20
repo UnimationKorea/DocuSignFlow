@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Clock, Target } from "lucide-react";
+import { Clock, Target, BookOpen } from "lucide-react";
 
 interface ActivityCardProps {
   id: string;
@@ -27,6 +28,8 @@ export function ActivityCard({
   completionRate,
   onClick,
 }: ActivityCardProps) {
+  const [imageError, setImageError] = useState(false);
+
   return (
     <Card
       className="hover-elevate active-elevate-2 cursor-pointer overflow-hidden transition-all"
@@ -34,13 +37,18 @@ export function ActivityCard({
       data-testid={`card-activity-${id}`}
     >
       <CardHeader className="p-0">
-        <div className="aspect-video relative overflow-hidden rounded-t-xl bg-muted">
-          <img
-            src={thumbnail}
-            alt={title}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
+        <div className="aspect-video relative overflow-hidden rounded-t-xl bg-muted flex items-center justify-center">
+          {imageError || !thumbnail ? (
+            <BookOpen className="h-16 w-16 text-muted-foreground/40" />
+          ) : (
+            <img
+              src={thumbnail}
+              alt={title}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              onError={() => setImageError(true)}
+            />
+          )}
         </div>
       </CardHeader>
       <CardContent className="p-6">

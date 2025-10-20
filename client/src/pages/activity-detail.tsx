@@ -17,6 +17,15 @@ type Activity = {
   data: Record<string, any> | null;
 };
 
+type Template = {
+  id: string;
+  name: string;
+  version: string;
+  status: string;
+  bundleUrl: string;
+  contractVersion: string;
+};
+
 const difficultyColors = {
   easy: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20",
   medium: "bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20",
@@ -27,10 +36,17 @@ export default function ActivityDetail() {
   const params = useParams();
   const activityId = params.id;
 
-  const { data: activity, isLoading } = useQuery<Activity>({
+  const { data: activity, isLoading: activityLoading } = useQuery<Activity>({
     queryKey: ["/api/activities", activityId],
     enabled: !!activityId,
   });
+
+  const { data: template, isLoading: templateLoading } = useQuery<Template>({
+    queryKey: ["/api/templates", activity?.templateId],
+    enabled: !!activity?.templateId,
+  });
+
+  const isLoading = activityLoading || templateLoading;
 
   if (isLoading) {
     return (
@@ -43,12 +59,14 @@ export default function ActivityDetail() {
     );
   }
 
-  if (!activity) {
+  if (!activity || !template) {
     return (
       <div className="flex items-center justify-center h-full">
         <Card className="max-w-md">
           <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">Activity not found</p>
+            <p className="text-center text-muted-foreground">
+              {!activity ? "Activity not found" : "Template not found"}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -91,7 +109,7 @@ export default function ActivityDetail() {
       {/* Template Sandbox */}
       <div className="flex-1 overflow-hidden">
         <TemplateSandbox
-          templateUrl="/templates/sample-quiz.html"
+          templateUrl={template.bundleUrl}
           data={activity.data || {}}
           onEvent={handleTemplateEvent}
         />
