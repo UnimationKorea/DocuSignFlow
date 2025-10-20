@@ -74,7 +74,7 @@ export class MemStorage implements IStorage {
       name: "Quiz Template",
       version: "2.1.0",
       status: "active",
-      bundleUrl: "/templates/quiz/bundle.js",
+      bundleUrl: "/templates/sample-quiz.html",
       contractVersion: "1.0.0",
     };
     this.templates.set(sampleTemplate.id, sampleTemplate);
@@ -84,7 +84,7 @@ export class MemStorage implements IStorage {
       name: "Flashcard Template",
       version: "1.5.3",
       status: "active",
-      bundleUrl: "/templates/flashcard/bundle.js",
+      bundleUrl: "/templates/sample-quiz.html",
       contractVersion: "1.0.0",
     };
     this.templates.set(flashcardTemplate.id, flashcardTemplate);
@@ -94,7 +94,7 @@ export class MemStorage implements IStorage {
       name: "Interactive Story",
       version: "3.0.0",
       status: "beta",
-      bundleUrl: "/templates/story/bundle.js",
+      bundleUrl: "/templates/sample-quiz.html",
       contractVersion: "1.0.0",
     };
     this.templates.set(storyTemplate.id, storyTemplate);
@@ -107,7 +107,12 @@ export class MemStorage implements IStorage {
       thumbnail: "/api/resources/activity-thumb-1.png",
       difficulty: "medium",
       duration: 15,
-      data: { questions: [], subject: "math" },
+      data: {
+        question: "What is 5 + 3?",
+        options: ["6", "7", "8", "9"],
+        correctAnswer: 2,
+        subject: "math",
+      },
     };
     this.activities.set(activity1.id, activity1);
 
@@ -118,7 +123,12 @@ export class MemStorage implements IStorage {
       thumbnail: "/api/resources/activity-thumb-2.png",
       difficulty: "easy",
       duration: 20,
-      data: { cards: [], subject: "reading" },
+      data: {
+        question: "What is the capital of France?",
+        options: ["London", "Berlin", "Paris", "Madrid"],
+        correctAnswer: 2,
+        subject: "reading",
+      },
     };
     this.activities.set(activity2.id, activity2);
 
