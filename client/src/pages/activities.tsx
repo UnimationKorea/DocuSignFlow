@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { ActivityCard } from "@/components/activity-card";
+import { CreateActivityDialog } from "@/components/create-activity-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/empty-state";
@@ -29,10 +30,12 @@ export default function Activities() {
             Manage and deploy learning activities
           </p>
         </div>
-        <Button data-testid="button-create-activity">
-          <Plus className="h-4 w-4 mr-2" />
-          Create Activity
-        </Button>
+        <CreateActivityDialog>
+          <Button data-testid="button-create-activity">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Activity
+          </Button>
+        </CreateActivityDialog>
       </div>
 
       <div className="relative max-w-md">
@@ -51,12 +54,13 @@ export default function Activities() {
           Loading activities...
         </div>
       ) : filteredActivities.length === 0 ? (
-        <EmptyState
-          title="No Activities Found"
-          description={searchQuery ? "Try a different search term" : "Get started by creating your first learning activity"}
-          actionLabel={!searchQuery ? "Create Activity" : undefined}
-          onAction={() => console.log("Create activity")}
-        />
+        <CreateActivityDialog>
+          <EmptyState
+            title="No Activities Found"
+            description={searchQuery ? "Try a different search term" : "Get started by creating your first learning activity"}
+            actionLabel={!searchQuery ? "Create Activity" : undefined}
+          />
+        </CreateActivityDialog>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredActivities.map((activity) => (
