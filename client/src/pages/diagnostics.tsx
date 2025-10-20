@@ -1,53 +1,35 @@
+import { useQuery } from "@tanstack/react-query";
 import { DiagnosticsChart } from "@/components/diagnostics-chart";
 import { ResourceManifestViewer } from "@/components/resource-manifest-viewer";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { ResourceManifest } from "@shared/schema";
 
-//todo: remove mock functionality
-const diagnosticsData = [
-  {
-    templateId: "t1",
-    templateName: "Math Quiz Template",
-    errorRate: 0.5,
-    avgLoadTime: 320,
-    dropoutRate: 5.2,
-  },
-  {
-    templateId: "t2",
-    templateName: "Reading Comprehension",
-    errorRate: 2.1,
-    avgLoadTime: 450,
-    dropoutRate: 8.7,
-  },
-  {
-    templateId: "t3",
-    templateName: "Science Experiment",
-    errorRate: 6.3,
-    avgLoadTime: 890,
-    dropoutRate: 15.4,
-  },
-];
-
-const mockManifest = {
-  version: "1.2.3",
-  resources: [
-    {
-      id: "hero_image",
-      type: "image" as const,
-      fileId: "1abc123xyz",
-      url: "https://example.com/image.png",
-      revision: "v1",
-    },
-    {
-      id: "welcome_audio",
-      type: "audio" as const,
-      fileId: "2def456uvw",
-      url: "https://example.com/audio.mp3",
-      language: "en",
-      revision: "v2",
-    },
-  ],
-};
+interface DiagnosticsData {
+  templateId: string;
+  templateName: string;
+  errorRate: number;
+  avgLoadTime: number;
+  dropoutRate: number;
+}
 
 export default function Diagnostics() {
+  const { data: diagnostics, isLoading: diagLoading } = useQuery<DiagnosticsData[]>({
+    queryKey: ["/api/diagnostics"],
+  });
+
+  const { data: manifest, isLoading: manifestLoading, refetch } = useQuery<ResourceManifest>({
+    queryKey: ["/api/manifest"],
+  });
+
+  const handleInvalidateCache = async () => {
+    try {
+      await apiRequest("POST", "/api/cache/invalidate", {});
+      queryClient.invalidateQueries({ queryKey: ["/api/manifest"] });
+    } catch (error) {
+      console.error("Failed to invalidate cache:", error);
+    }
+  };
+
   return (
     <div className="p-8 space-y-8">
       <div>
@@ -57,14 +39,24 @@ export default function Diagnostics() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <DiagnosticsChart data={diagnosticsData} />
-        <ResourceManifestViewer
-          manifest={mockManifest}
-          onRefresh={() => console.log("Refresh manifest")}
-          onInvalidateCache={() => console.log("Invalidate cache")}
-        />
-      </div>
+      {(diagLoading || manifestLoading) ? (
+        <div className="text-center py-12 text-muted-foreground">
+          Loading diagnostics...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {diagnostics && diagnostics.length > 0 && (
+            <DiagnosticsChart data={diagnostics} />
+          )}
+          {manifest && (
+            <ResourceManifestViewer
+              manifest={manifest}
+              onRefresh={() => refetch()}
+              onInvalidateCache={handleInvalidateCache}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sample Quiz Template</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      padding: 24px;
+      background: #f8f9fa;
+    }
+
+    .quiz-container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .question {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      color: #1a1a1a;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option {
+      padding: 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: white;
+      font-size: 16px;
+      text-align: left;
+    }
+
+    .option:hover {
+      border-color: #2B7DE9;
+      background: #f0f7ff;
+    }
+
+    .option.selected {
+      border-color: #2B7DE9;
+      background: #e3f2fd;
+    }
+
+    .option.correct {
+      border-color: #4AA078;
+      background: #e8f5e9;
+    }
+
+    .option.incorrect {
+      border-color: #d32f2f;
+      background: #ffebee;
+    }
+
+    .submit-btn {
+      margin-top: 24px;
+      padding: 12px 32px;
+      background: #2B7DE9;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .submit-btn:hover {
+      background: #1e5bb8;
+    }
+
+    .submit-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      margin-top: 24px;
+      padding: 16px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .feedback.correct {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #4AA078;
+    }
+
+    .feedback.incorrect {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #d32f2f;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 48px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="loading">Loading template...</div>
+  </div>
+
+  <script>
+    // Template SDK - Core-Template Contract Implementation
+    class TemplateSDK {
+      constructor() {
+        this.state = {
+          initialized: false,
+          data: null,
+          selectedAnswer: null,
+          submitted: false,
+        };
+      }
+
+      // Contract Method 1: init(context)
+      init(context) {
+        console.log('[Template] Initializing with context:', context);
+        
+        // Validate context
+        if (!context || !context.question) {
+          this.emitError('Invalid context: missing question data');
+          return false;
+        }
+
+        this.state.data = context;
+        this.state.initialized = true;
+        
+        // Emit ready event to Core
+        this.emit('ready', { templateId: 'sample-quiz', version: '1.0.0' });
+        return true;
+      }
+
+      // Contract Method 2: render(container, data)
+      render(container, data) {
+        if (!this.state.initialized) {
+          console.error('[Template] Cannot render: not initialized');
+          return;
+        }
+
+        const { question, options, correctAnswer } = data || this.state.data;
+
+        container.innerHTML = `
+          <div class="quiz-container">
+            <div class="question">${question}</div>
+            <div class="options">
+              ${options.map((option, index) => `
+                <button 
+                  class="option" 
+                  data-index="${index}"
+                  ${this.state.submitted ? 'disabled' : ''}
+                >
+                  ${option}
+                </button>
+              `).join('')}
+            </div>
+            <button 
+              class="submit-btn" 
+              id="submit-btn"
+              ${!this.state.selectedAnswer || this.state.submitted ? 'disabled' : ''}
+            >
+              Submit Answer
+            </button>
+            <div id="feedback"></div>
+          </div>
+        `;
+
+        // Attach event listeners
+        this.attachEventListeners(container);
+      }
+
+      // Contract Method 3: onEvent(event, emit)
+      onEvent(event) {
+        console.log('[Template] Received event from Core:', event);
+
+        switch (event.type) {
+          case 'reset':
+            this.state.selectedAnswer = null;
+            this.state.submitted = false;
+            this.render(document.getElementById('root'), this.state.data);
+            break;
+          
+          case 'update_data':
+            this.state.data = { ...this.state.data, ...event.payload };
+            this.render(document.getElementById('root'), this.state.data);
+            break;
+        }
+      }
+
+      // Contract Method 4: dispose()
+      dispose() {
+        console.log('[Template] Cleaning up resources');
+        this.state = {
+          initialized: false,
+          data: null,
+          selectedAnswer: null,
+          submitted: false,
+        };
+      }
+
+      // Helper: Emit events to Core via postMessage
+      emit(type, payload) {
+        // Only send messages to the same origin for security
+        const targetOrigin = window.location.origin;
+        window.parent.postMessage({
+          type: `template:${type}`,
+          payload: payload
+        }, targetOrigin);
+      }
+
+      // Helper: Emit error
+      emitError(message) {
+        this.emit('error', { message });
+      }
+
+      // Internal event handlers
+      attachEventListeners(container) {
+        const options = container.querySelectorAll('.option');
+        const submitBtn = container.querySelector('#submit-btn');
+
+        options.forEach((option) => {
+          option.addEventListener('click', () => {
+            if (this.state.submitted) return;
+
+            // Clear previous selection
+            options.forEach(opt => opt.classList.remove('selected'));
+            option.classList.add('selected');
+            
+            this.state.selectedAnswer = parseInt(option.dataset.index);
+            submitBtn.disabled = false;
+
+            // Emit interaction event
+            this.emit('event', {
+              type: 'option_selected',
+              data: { index: this.state.selectedAnswer }
+            });
+          });
+        });
+
+        submitBtn?.addEventListener('click', () => {
+          this.handleSubmit(container);
+        });
+      }
+
+      handleSubmit(container) {
+        const { correctAnswer, options } = this.state.data;
+        const isCorrect = this.state.selectedAnswer === correctAnswer;
+        
+        this.state.submitted = true;
+
+        // Update UI
+        const optionButtons = container.querySelectorAll('.option');
+        optionButtons.forEach((btn, index) => {
+          if (index === correctAnswer) {
+            btn.classList.add('correct');
+          } else if (index === this.state.selectedAnswer) {
+            btn.classList.add('incorrect');
+          }
+          btn.disabled = true;
+        });
+
+        const feedback = container.querySelector('#feedback');
+        feedback.className = `feedback ${isCorrect ? 'correct' : 'incorrect'}`;
+        feedback.textContent = isCorrect 
+          ? '✓ Correct! Well done!' 
+          : `✗ Incorrect. The correct answer is: ${options[correctAnswer]}`;
+
+        const submitBtn = container.querySelector('#submit-btn');
+        submitBtn.disabled = true;
+
+        // Emit completion event to Core
+        this.emit('event', {
+          type: 'answer_submitted',
+          data: {
+            selectedAnswer: this.state.selectedAnswer,
+            correctAnswer: correctAnswer,
+            isCorrect: isCorrect,
+            score: isCorrect ? 100 : 0,
+          }
+        });
+      }
+    }
+
+    // Initialize template
+    const template = new TemplateSDK();
+
+    // Listen for messages from Core
+    window.addEventListener('message', (event) => {
+      const { type, payload } = event.data;
+
+      switch (type) {
+        case 'core:init':
+          const success = template.init(payload);
+          if (success) {
+            template.render(document.getElementById('root'), payload);
+          }
+          break;
+
+        case 'core:event':
+          template.onEvent(payload);
+          break;
+
+        case 'core:dispose':
+          template.dispose();
+          break;
+      }
+    });
+
+    // Notify Core that template is ready to receive init
+    window.parent.postMessage({ type: 'template:ready' }, window.location.origin);
+  </script>
+</body>
+</html>

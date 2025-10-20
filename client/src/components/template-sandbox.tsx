@@ -22,6 +22,12 @@ export function TemplateSandbox({
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      // Validate origin - only accept messages from same origin
+      if (event.origin !== window.location.origin) {
+        console.warn("Rejected message from untrusted origin:", event.origin);
+        return;
+      }
+
       if (event.source !== iframeRef.current?.contentWindow) return;
 
       const { type, payload } = event.data;
@@ -33,7 +39,7 @@ export function TemplateSandbox({
           if (iframeRef.current?.contentWindow) {
             iframeRef.current.contentWindow.postMessage(
               { type: "core:init", payload: data },
-              "*"
+              window.location.origin
             );
           }
           break;

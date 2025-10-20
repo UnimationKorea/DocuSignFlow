@@ -1,38 +1,30 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { ExperimentPanel } from "@/components/experiment-panel";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
 import { Plus } from "lucide-react";
-
-//todo: remove mock functionality
-const experiments = [
-  {
-    id: "exp-001",
-    name: "Button Color Variation",
-    description: "Testing different button colors for improved engagement",
-    enabled: true,
-    confidence: 85,
-    variants: [
-      { name: "Control (Blue)", traffic: 50 },
-      { name: "Variant A (Green)", traffic: 50 },
-    ],
-  },
-  {
-    id: "exp-002",
-    name: "Hint Timing Optimization",
-    description: "Testing different hint delay times to improve completion rates",
-    enabled: false,
-    confidence: 42,
-    variants: [
-      { name: "Control (5s)", traffic: 33 },
-      { name: "Variant A (10s)", traffic: 33 },
-      { name: "Variant B (15s)", traffic: 34 },
-    ],
-  },
-];
+import type { Experiment } from "@shared/schema";
 
 export default function Experiments() {
+  const { data: experiments, isLoading } = useQuery<Experiment[]>({
+    queryKey: ["/api/experiments"],
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) => {
+      return apiRequest("PATCH", `/api/experiments/${id}`, {
+        enabled: enabled ? 1 : 0,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/experiments"] });
+    },
+  });
+
   return (
     <div className="p-8 space-y-8">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-3xl font-semibold mb-2">Experiments</h1>
           <p className="text-muted-foreground">
@@ -45,17 +37,35 @@ export default function Experiments() {
         </Button>
       </div>
 
-      <div className="space-y-6">
-        {experiments.map((experiment) => (
-          <ExperimentPanel
-            key={experiment.id}
-            experiment={experiment}
-            onToggle={(enabled) =>
-              console.log(`Experiment ${experiment.id} toggled:`, enabled)
-            }
-          />
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="text-center py-12 text-muted-foreground">
+          Loading experiments...
+        </div>
+      ) : !experiments || experiments.length === 0 ? (
+        <EmptyState
+          title="No Experiments Yet"
+          description="Create your first A/B test to optimize your activities"
+          actionLabel="Create Experiment"
+          onAction={() => console.log("Create experiment")}
+        />
+      ) : (
+        <div className="space-y-6">
+          {experiments.map((experiment) => (
+            <ExperimentPanel
+              key={experiment.id}
+              experiment={{
+                ...experiment,
+                enabled: experiment.enabled === 1,
+                confidence: experiment.confidence || undefined,
+                variants: experiment.variants as any,
+              }}
+              onToggle={(enabled) => {
+                toggleMutation.mutate({ id: experiment.id, enabled });
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
